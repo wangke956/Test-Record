@@ -1,0 +1,65 @@
+/* 全局样式：浅色 UI + 语义色按钮（绿=启动/危险=停止/蓝=主要），媒体区深色。
+   按钮语义色用动态属性 kind（green/danger/primary）标识，由 .ui 文件或 repolish() 设置；
+   提示文字用动态属性 hint=true 标识。 */
+* { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; }
+QWidget { background: #f5f6f8; color: #1f2937; font-size: 13px; }
+QMainWindow, QDialog { background: #f5f6f8; }
+
+QGroupBox {
+    border: 1px solid #d7dbe0; border-radius: 8px;
+    margin-top: 12px; padding: 10px 8px 8px 8px;
+    font-weight: bold; background: #ffffff;
+}
+QGroupBox::title {
+    subcontrol-origin: margin; subcontrol-position: top left;
+    left: 12px; padding: 0 6px; color: #334155;
+}
+
+QTabWidget::pane { border: 1px solid #d7dbe0; border-radius: 8px; top: -1px; background: #ffffff; }
+QTabBar::tab {
+    padding: 8px 18px; margin-right: 2px; border: 1px solid #d7dbe0;
+    border-bottom: none; border-top-left-radius: 6px; border-top-right-radius: 6px;
+    background: #eceef1; color: #475569;
+}
+QTabBar::tab:selected { background: #ffffff; color: #1d4ed8; font-weight: bold; }
+QTabBar::tab:hover { background: #e2e8f0; }
+
+QPushButton {
+    padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff;
+}
+QPushButton:hover { background: #f1f5f9; }
+QPushButton:pressed { background: #e2e8f0; }
+QPushButton:disabled { color: #9ca3af; background: #f1f5f9; border-color: #e5e7eb; }
+/* 紧凑符号按钮（步进 −/＋、图层 ▲▼）：去掉默认内边距，
+   否则固定小尺寸下文字区被压空导致符号不可见 */
+QPushButton[compact="true"] { padding: 0 2px; }
+
+QPushButton[kind="green"] { background: #16a34a; border-color: #16a34a; color: #ffffff; font-weight: bold; }
+QPushButton[kind="green"]:hover { background: #15803d; }
+QPushButton[kind="green"]:disabled { background: #86efac; border-color: #86efac; color: #f0fdf4; }
+
+QPushButton[kind="danger"] { background: #dc2626; border-color: #dc2626; color: #ffffff; font-weight: bold; }
+QPushButton[kind="danger"]:hover { background: #b91c1c; }
+QPushButton[kind="danger"]:disabled { background: #fca5a5; border-color: #fca5a5; color: #fef2f2; }
+
+QPushButton[kind="primary"] { background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: bold; }
+QPushButton[kind="primary"]:hover { background: #1d4ed8; }
+
+QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QListWidget {
+    border: 1px solid #cbd5e1; border-radius: 5px; padding: 3px 6px;
+    background: #ffffff; selection-background-color: #2563eb;
+}
+QComboBox::drop-down { border: none; width: 20px; }
+QPlainTextEdit[readOnly="true"] { background: #0f172a; color: #d1d5db; }
+
+QLabel[hint="true"] { color: #6b7280; font-size: 12px; font-weight: normal; }
+QLabel#camView, #videoView {
+    background: #000000; border: 1px solid #333a45; border-radius: 6px; color: #8a8a92;
+}
+
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: #c3c9d2; border-radius: 5px; min-height: 24px; }
+QScrollBar::handle:vertical:hover { background: #a9b1bd; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle:horizontal { background: #c3c9d2; border-radius: 5px; min-width: 24px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }

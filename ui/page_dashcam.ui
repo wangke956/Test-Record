@@ -1,0 +1,1048 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DashcamPage</class>
+ <widget class="QWidget" name="DashcamPage">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1180</width>
+    <height>760</height>
+   </rect>
+  </property>
+  <layout class="QVBoxLayout" name="lay_root" stretch="0,0,1">
+   <item>
+    <widget class="QGroupBox" name="src_box">
+     <property name="title">
+      <string>画面来源与设备</string>
+     </property>
+     <layout class="QGridLayout" name="g_src">
+      <item row="0" column="0">
+       <widget class="QCheckBox" name="chk_camera">
+        <property name="text">
+         <string>摄像头</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QComboBox" name="cmb_cam"/>
+      </item>
+      <item row="0" column="2">
+       <widget class="QCheckBox" name="chk_desktop">
+        <property name="text">
+         <string>桌面</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3">
+       <widget class="QComboBox" name="cmb_monitor"/>
+      </item>
+      <item row="1" column="0">
+       <widget class="QCheckBox" name="chk_adb">
+        <property name="text">
+         <string>安卓投屏</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QComboBox" name="cmb_adb"/>
+      </item>
+      <item row="1" column="2">
+       <widget class="QLabel" name="lbl_adb_method">
+        <property name="text">
+         <string>投屏方式</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <widget class="QComboBox" name="cmb_adb_method"/>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="lbl_cam_fps">
+        <property name="text">
+         <string>摄像头帧率</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QSpinBox" name="spn_cam_fps">
+        <property name="suffix">
+         <string> fps</string>
+        </property>
+        <property name="minimum">
+         <number>1</number>
+        </property>
+        <property name="maximum">
+         <number>120</number>
+        </property>
+        <property name="value">
+         <number>30</number>
+        </property>
+        <property name="toolTip">
+         <string>摄像头采集帧率；实际受设备/分辨率支持上限限制，更改需重启测试录像生效</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="2" colspan="2">
+       <widget class="QLabel" name="lbl_cam_fps_hint">
+        <property name="text">
+         <string>摄像头采集帧率（如 30/60）；更改需重启测试录像生效</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+        <property name="hint" stdset="0">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0" colspan="2">
+       <widget class="QPushButton" name="btn_refresh">
+        <property name="text">
+         <string>↻ 刷新设备/显示器/摄像头</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2" colspan="2">
+       <widget class="QLabel" name="hint_src">
+        <property name="text">
+         <string>进入页面自动检测设备；也可手动刷新。勾选来源后启动，安卓投屏需已连接并授权 ADB；更改需重启测试录像生效。</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+        <property name="hint" stdset="0">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="audio_box">
+     <property name="title">
+      <string>麦克风（可选：启用后录制视频含声轨）</string>
+     </property>
+     <property name="toolTip">
+      <string>选择系统麦克风后勾选启用，实时电平会显示在右侧进度条；启动后标记/手动录制都会附加声轨。需要 imageio-ffmpeg 自带的 ffmpeg 支持</string>
+     </property>
+     <layout class="QGridLayout" name="g_audio">
+      <item row="0" column="0">
+       <widget class="QCheckBox" name="chk_audio">
+        <property name="text">
+         <string>启用麦克风录音</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLabel" name="lbl_audio_device">
+        <property name="text">
+         <string>设备</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2" colspan="2">
+       <widget class="QComboBox" name="cmb_audio_device"/>
+      </item>
+      <item row="0" column="4">
+       <widget class="QPushButton" name="btn_audio_refresh">
+        <property name="text">
+         <string>↻ 刷新</string>
+        </property>
+        <property name="toolTip">
+         <string>枚举系统音频输入设备（ffmpeg dshow，约 1-2 秒）</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="lbl_audio_rate">
+        <property name="text">
+         <string>采样率</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1" colspan="2">
+       <widget class="QComboBox" name="cmb_audio_rate"/>
+      </item>
+      <item row="1" column="3">
+       <widget class="QLabel" name="lbl_audio_ch">
+        <property name="text">
+         <string>声道</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="4">
+       <widget class="QComboBox" name="cmb_audio_ch"/>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="lbl_audio_level">
+        <property name="text">
+         <string>实时电平</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1" colspan="3">
+       <widget class="QProgressBar" name="bar_audio_level">
+        <property name="minimum"><number>0</number></property>
+        <property name="maximum"><number>100</number></property>
+        <property name="value"><number>0</number></property>
+        <property name="textVisible"><bool>true</bool></property>
+        <property name="toolTip"><string>麦克风输入 RMS 电平（百分比）；启动测试录像后实时更新</string></property>
+       </widget>
+      </item>
+      <item row="2" column="4">
+       <widget class="QLabel" name="lbl_audio_status">
+        <property name="text">
+         <string>未启动</string>
+        </property>
+        <property name="hint" stdset="0">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QSplitter" name="split">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <widget class="QWidget" name="pane_left">
+      <layout class="QVBoxLayout" name="lay_left">
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="QGroupBox" name="lay_box">
+         <property name="title">
+          <string>合成布局（拖动彩框移动，拖右下角手柄缩放；橙框=打底）</string>
+         </property>
+         <layout class="QVBoxLayout" name="lay_lay_box" stretch="0,1,0">
+          <item>
+           <layout class="QFormLayout" name="form_lay">
+            <item row="0" column="0">
+             <widget class="QLabel" name="lbl_mode">
+              <property name="text">
+               <string>布局模式</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QComboBox" name="cmb_mode"/>
+            </item>
+            <item row="1" column="0">
+             <widget class="QLabel" name="lbl_base">
+              <property name="text">
+               <string>打底来源</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QComboBox" name="cmb_base"/>
+            </item>
+            <item row="2" column="0">
+             <widget class="QLabel" name="lbl_ratio">
+              <property name="text">
+               <string>画面比例</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="1">
+             <widget class="QComboBox" name="cmb_ratio"/>
+            </item>
+            <item row="3" column="0">
+             <widget class="QLabel" name="lbl_canvas">
+              <property name="text">
+               <string>画布宽×高</string>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="1">
+             <widget class="QWidget" name="canvas_micro">
+             <layout class="QHBoxLayout" name="lay_canvas">
+              <item>
+               <widget class="QPushButton" name="btn_w_minus">
+                <property name="compact" stdset="0">
+                 <bool>true</bool>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="toolTip">
+                 <string>按 2 像素步进调整画布宽</string>
+                </property>
+                <property name="text">
+                 <string>−</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QSpinBox" name="spn_canvas_w">
+                <property name="buttonSymbols">
+                 <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
+                </property>
+                <property name="minimum">
+                 <number>64</number>
+                </property>
+                <property name="maximum">
+                 <number>7680</number>
+                </property>
+                <property name="singleStep">
+                 <number>2</number>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_w_plus">
+                <property name="compact" stdset="0">
+                 <bool>true</bool>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="toolTip">
+                 <string>按 2 像素步进调整画布宽</string>
+                </property>
+                <property name="text">
+                 <string>+</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lbl_x">
+                <property name="text">
+                 <string>×</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_h_minus">
+                <property name="compact" stdset="0">
+                 <bool>true</bool>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="toolTip">
+                 <string>按 2 像素步进调整画布高</string>
+                </property>
+                <property name="text">
+                 <string>−</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QSpinBox" name="spn_canvas_h">
+                <property name="buttonSymbols">
+                 <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
+                </property>
+                <property name="minimum">
+                 <number>64</number>
+                </property>
+                <property name="maximum">
+                 <number>4320</number>
+                </property>
+                <property name="singleStep">
+                 <number>2</number>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_h_plus">
+                <property name="compact" stdset="0">
+                 <bool>true</bool>
+                </property>
+                <property name="minimumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>34</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="font">
+                 <font>
+                  <bold>true</bold>
+                 </font>
+                </property>
+                <property name="toolTip">
+                 <string>按 2 像素步进调整画布高</string>
+                </property>
+                <property name="text">
+                 <string>+</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="sp_canvas">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+             </layout>
+             </widget>
+            </item>
+            <item row="4" column="0">
+             <widget class="QLabel" name="lbl_layers">
+              <property name="text">
+               <string>图层表</string>
+              </property>
+              <property name="toolTip">
+               <string>启用来源按「顶→底」列出；每行：可见（合成中显示/隐藏）· 锁比例（保持原始比例居中）· ▲▼（调整叠放层级）</string>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="1">
+             <widget class="QWidget" name="layers_host">
+              <layout class="QVBoxLayout" name="lay_layers">
+               <property name="spacing">
+                <number>4</number>
+               </property>
+               <property name="leftMargin">
+                <number>0</number>
+               </property>
+               <property name="topMargin">
+                <number>0</number>
+               </property>
+               <property name="rightMargin">
+                <number>0</number>
+               </property>
+               <property name="bottomMargin">
+                <number>0</number>
+               </property>
+              </layout>
+             </widget>
+            </item>
+            <item row="5" column="0">
+             <widget class="QLabel" name="lbl_native">
+              <property name="text">
+               <string>原始流保真</string>
+              </property>
+             </widget>
+            </item>
+            <item row="5" column="1">
+             <widget class="QCheckBox" name="chk_preserve">
+              <property name="toolTip">
+               <string>勾选时画布宽×高由各路来源原始分辨率自动决定；手动调整画布宽×高或比例会自动取消勾选</string>
+              </property>
+              <property name="text">
+               <string>保持原始流比例与分辨率（画布自动跟随来源）</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="LayoutEditor" name="editor">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>260</height>
+             </size>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="lay_brow">
+            <item>
+             <widget class="QPushButton" name="btn_save">
+              <property name="text">
+               <string>💾 保存来源与布局到配置</string>
+              </property>
+              <property name="kind" stdset="0">
+               <string>primary</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="btn_reset">
+              <property name="text">
+               <string>复位为预设</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="sp_brow">
+              <property name="orientation">
+               <enum>Qt::Orientation::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QScrollArea" name="right_scroll">
+      <property name="widgetResizable">
+       <bool>true</bool>
+      </property>
+      <widget class="QWidget" name="right_host">
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>440</width>
+         <height>620</height>
+        </rect>
+       </property>
+       <layout class="QVBoxLayout" name="lay_right">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QGroupBox" name="ctrl_box">
+          <property name="title">
+           <string>控制</string>
+          </property>
+          <layout class="QVBoxLayout" name="lay_ctrl_box">
+           <item>
+            <layout class="QHBoxLayout" name="lay_ctrl_row">
+             <item>
+              <widget class="QPushButton" name="btn_start">
+               <property name="text">
+                <string>▶ 启动测试录像</string>
+               </property>
+               <property name="kind" stdset="0">
+                <string>green</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="btn_stop">
+               <property name="text">
+                <string>■ 停止</string>
+               </property>
+               <property name="kind" stdset="0">
+                <string>danger</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="btn_float">
+               <property name="text">
+                <string>🗗 悬浮控制窗</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbl_meta">
+             <property name="text">
+              <string>○ 未启动</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="adjust_box">
+          <property name="title">
+           <string>摄像头画面调整</string>
+          </property>
+          <property name="toolTip">
+           <string>曝光为摄像头真实硬件参数（自动/手动）；亮度/对比度/饱和度/旋转/翻转/裁切为软件调整。裁切直接在画面上框选。启动后可实时预览，点「保存」写入配置</string>
+          </property>
+          <layout class="QGridLayout" name="g_adjust">
+           <item row="0" column="0">
+            <widget class="QLabel" name="lbl_exposure_mode">
+             <property name="text"><string>曝光模式</string></property>
+             <property name="toolTip"><string>自动：相机自行测光；手动：用下方曝光值固定曝光（真实硬件参数，非亮度模拟）</string></property>
+            </widget>
+           </item>
+           <item row="0" column="1" colspan="2">
+            <widget class="QComboBox" name="cmb_exposure"/>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel" name="lbl_exposure">
+             <property name="text"><string>曝光值</string></property>
+             <property name="toolTip"><string>手动曝光值（log2 秒）：越负越暗、越快；越大越亮、越慢。范围因设备而异，常见 -13..-1</string></property>
+            </widget>
+           </item>
+           <item row="1" column="1">
+            <widget class="QSlider" name="sld_exposure">
+             <property name="minimum"><number>-13</number></property>
+             <property name="maximum"><number>0</number></property>
+             <property name="value"><number>-6</number></property>
+             <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+            </widget>
+           </item>
+           <item row="1" column="2">
+            <widget class="QLabel" name="lbl_exposure_val">
+             <property name="minimumSize"><size><width>40</width><height>0</height></size></property>
+             <property name="text"><string>-6</string></property>
+             <property name="alignment"><set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set></property>
+            </widget>
+           </item>
+           <item row="2" column="0">
+            <widget class="QLabel" name="lbl_brightness">
+             <property name="text"><string>亮度</string></property>
+            </widget>
+           </item>
+           <item row="2" column="1">
+            <widget class="QSlider" name="sld_brightness">
+             <property name="minimum"><number>-100</number></property>
+             <property name="maximum"><number>100</number></property>
+             <property name="value"><number>0</number></property>
+             <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+            </widget>
+           </item>
+           <item row="2" column="2">
+            <widget class="QLabel" name="lbl_brightness_val">
+             <property name="minimumSize"><size><width>40</width><height>0</height></size></property>
+             <property name="text"><string>0</string></property>
+             <property name="alignment"><set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set></property>
+            </widget>
+           </item>
+           <item row="3" column="0">
+            <widget class="QLabel" name="lbl_contrast">
+             <property name="text"><string>对比度</string></property>
+            </widget>
+           </item>
+           <item row="3" column="1">
+            <widget class="QSlider" name="sld_contrast">
+             <property name="minimum"><number>0</number></property>
+             <property name="maximum"><number>200</number></property>
+             <property name="value"><number>100</number></property>
+             <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+            </widget>
+           </item>
+           <item row="3" column="2">
+            <widget class="QLabel" name="lbl_contrast_val">
+             <property name="minimumSize"><size><width>40</width><height>0</height></size></property>
+             <property name="text"><string>100</string></property>
+             <property name="alignment"><set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set></property>
+            </widget>
+           </item>
+           <item row="4" column="0">
+            <widget class="QLabel" name="lbl_saturation">
+             <property name="text"><string>饱和度</string></property>
+            </widget>
+           </item>
+           <item row="4" column="1">
+            <widget class="QSlider" name="sld_saturation">
+             <property name="minimum"><number>0</number></property>
+             <property name="maximum"><number>200</number></property>
+             <property name="value"><number>100</number></property>
+             <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+            </widget>
+           </item>
+           <item row="4" column="2">
+            <widget class="QLabel" name="lbl_saturation_val">
+             <property name="minimumSize"><size><width>40</width><height>0</height></size></property>
+             <property name="text"><string>100</string></property>
+             <property name="alignment"><set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set></property>
+            </widget>
+           </item>
+           <item row="5" column="0">
+            <widget class="QLabel" name="lbl_rotation">
+             <property name="text"><string>旋转</string></property>
+            </widget>
+           </item>
+           <item row="5" column="1" colspan="2">
+            <widget class="QComboBox" name="cmb_rotation"/>
+           </item>
+           <item row="6" column="0">
+            <widget class="QLabel" name="lbl_flip">
+             <property name="text"><string>翻转</string></property>
+            </widget>
+           </item>
+           <item row="6" column="1" colspan="2">
+            <widget class="QComboBox" name="cmb_flip"/>
+           </item>
+           <item row="7" column="0">
+            <widget class="QLabel" name="lbl_crop">
+             <property name="text"><string>裁切</string></property>
+             <property name="toolTip"><string>点右侧按钮在实时画面上直接框选保留区域，无需填数值</string></property>
+            </widget>
+           </item>
+           <item row="7" column="1" colspan="2">
+            <layout class="QHBoxLayout" name="lay_crop">
+             <property name="spacing"><number>6</number></property>
+             <item>
+              <widget class="QPushButton" name="btn_crop">
+               <property name="text"><string>✂ 在画面上框选裁切…</string></property>
+               <property name="toolTip"><string>打开实时预览，用鼠标在画面上拖出要保留的区域</string></property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QLabel" name="lbl_crop_status">
+               <property name="text"><string>全画面（未裁切）</string></property>
+               <property name="wordWrap"><bool>true</bool></property>
+               <property name="hint" stdset="0"><bool>true</bool></property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item row="8" column="0" colspan="3">
+            <layout class="QHBoxLayout" name="lay_adjust_btns">
+             <item>
+              <widget class="QPushButton" name="btn_adjust_reset">
+               <property name="text"><string>复位画面调整</string></property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QLabel" name="lbl_adjust_hint">
+               <property name="text"><string>曝光为相机硬件参数；启动后调整可实时预览；裁切/旋转会改变画面尺寸</string></property>
+               <property name="wordWrap"><bool>true</bool></property>
+               <property name="hint" stdset="0"><bool>true</bool></property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="mark_box">
+          <property name="title">
+           <string>前置录像与手动录制</string>
+          </property>
+          <layout class="QVBoxLayout" name="lay_mark_box">
+           <item>
+            <layout class="QFormLayout" name="form_mark">
+             <item row="0" column="0">
+              <widget class="QLabel" name="lbl_mark_time">
+               <property name="text">
+                <string>前置时长</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QWidget" name="mark_micro">
+              <layout class="QHBoxLayout" name="lay_pre_post">
+               <item>
+                <widget class="QLabel" name="lbl_pre">
+                 <property name="text">
+                  <string>回溯</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QPushButton" name="btn_pre_minus">
+                 <property name="compact" stdset="0">
+                  <bool>true</bool>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>34</width>
+                   <height>30</height>
+                  </size>
+                 </property>
+                 <property name="maximumSize">
+                  <size>
+                   <width>34</width>
+                   <height>30</height>
+                  </size>
+                 </property>
+                 <property name="font">
+                  <font>
+                   <bold>true</bold>
+                  </font>
+                 </property>
+                 <property name="toolTip">
+                  <string>按 1 秒步进调整前置录像回溯时长</string>
+                 </property>
+                 <property name="text">
+                  <string>−</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QSpinBox" name="spn_pre">
+                 <property name="buttonSymbols">
+                  <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
+                 </property>
+                 <property name="minimum">
+                  <number>0</number>
+                 </property>
+                 <property name="maximum">
+                  <number>600</number>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QPushButton" name="btn_pre_plus">
+                 <property name="compact" stdset="0">
+                  <bool>true</bool>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>34</width>
+                   <height>30</height>
+                  </size>
+                 </property>
+                 <property name="maximumSize">
+                  <size>
+                   <width>34</width>
+                   <height>30</height>
+                  </size>
+                 </property>
+                 <property name="font">
+                  <font>
+                   <bold>true</bold>
+                  </font>
+                 </property>
+                 <property name="toolTip">
+                  <string>按 1 秒步进调整前置录像回溯时长</string>
+                 </property>
+                 <property name="text">
+                  <string>+</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="lbl_pre_unit">
+                 <property name="text">
+                  <string>秒</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="sp_pre_post">
+                 <property name="orientation">
+                  <enum>Qt::Orientation::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+              </layout>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="lay_mark_row">
+             <item>
+              <widget class="QPushButton" name="btn_mark">
+               <property name="text">
+                <string>⏮ 开始前置录像</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="btn_manual">
+               <property name="text">
+                <string>● 开始手动录制</string>
+               </property>
+               <property name="kind" stdset="0">
+                <string>green</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <spacer name="sp_mark_row">
+               <property name="orientation">
+                <enum>Qt::Orientation::Horizontal</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>40</width>
+                 <height>20</height>
+                </size>
+               </property>
+              </spacer>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbl_mark">
+             <property name="text">
+              <string>前置录像：点击后从『当前时刻前 N 秒』开始录制，直到再次点击停止</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbl_manual">
+             <property name="text">
+              <string>手动录制：连续录制合成画面直到停止</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="st_box">
+          <property name="title">
+           <string>各来源状态</string>
+          </property>
+          <layout class="QVBoxLayout" name="lay_st_box">
+           <item>
+            <widget class="QLabel" name="lbl_src_camera">
+             <property name="text">
+              <string>○ 摄像头：未启用</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbl_src_desktop">
+             <property name="text">
+              <string>○ 桌面：未启用</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbl_src_adb">
+             <property name="text">
+              <string>○ 安卓投屏：未启用</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <spacer name="sp_right_tail">
+          <property name="orientation">
+           <enum>Qt::Orientation::Vertical</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>20</width>
+            <height>40</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>LayoutEditor</class>
+   <extends>QWidget</extends>
+   <header>layout_editor</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,87 @@
+{
+  "dashcam": {
+    "DASHCAM_INDEX": 1,
+    "DASHCAM_FPS": 60,
+    "DASHCAM_BUFFER_SECONDS": 60,
+    "MARK_PRE_SECONDS": 30,
+    "DASHCAM_JPEG_QUALITY": 95,
+    "ENABLE_CAMERA": true,
+    "ENABLE_DESKTOP": true,
+    "ENABLE_ADB": false,
+    "CAM_WIDTH": 1920,
+    "CAM_HEIGHT": 1080,
+    "CAM_ADJUST": {
+      "brightness": 0,
+      "contrast": 100,
+      "saturation": 100,
+      "rotation": 180,
+      "flip": "none",
+      "crop": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    "CAM_AUTO_EXPOSURE": false,
+    "CAM_EXPOSURE": -6,
+    "COMPOSE_FPS": 60,
+    "DASHCAM_VIDEO_CRF": 20,
+    "DASHCAM_VIDEO_PRESET": "superfast",
+    "CANVAS_WIDTH": 3840,
+    "CANVAS_HEIGHT": 1080,
+    "LAYOUT_MODE": "custom",
+    "BASE_SOURCE": "camera",
+    "SOURCE_ORDER": [
+      "camera",
+      "desktop",
+      "adb"
+    ],
+    "RECTS": {
+      "camera": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 0.5,
+        "h": 1.0,
+        "z": 0,
+        "visible": true,
+        "fit": true
+      },
+      "desktop": {
+        "x": 0.5,
+        "y": 0.0,
+        "w": 0.5,
+        "h": 1.0,
+        "z": 1,
+        "visible": true,
+        "fit": true
+      },
+      "adb": {
+        "x": 0.824375,
+        "y": 0.024444444444444442,
+        "w": 0.16020833333333323,
+        "h": 0.49703703703703683,
+        "z": 2,
+        "visible": true,
+        "fit": true
+      }
+    },
+    "PRESERVE_NATIVE": false,
+    "DESKTOP_MONITOR": 1,
+    "DESKTOP_REGION": null,
+    "ENABLE_AUDIO": true,
+    "AUDIO_DEVICE": "麦克风阵列 (适用于数字麦克风的英特尔® 智音技术)",
+    "AUDIO_SAMPLE_RATE": 48000,
+    "AUDIO_CHANNELS": 1,
+    "ADB_SERIAL": "",
+    "ADB_PATH": "adb",
+    "ADB_METHOD": "auto",
+    "ADB_MAX_LONG": 1280,
+    "FIT_MAP": {
+      "camera": true,
+      "desktop": true,
+      "adb": true
+    },
+    "VIS_MAP": {}
+  }
+}

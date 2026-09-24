@@ -1,0 +1,28 @@
+# -*- coding: utf-8 -*-
+"""UI 资源（.ui / .qss）路径与加载入口。
+
+界面结构全部放在 ui/ 目录下的 Qt Designer 文件里，运行时用 uic.loadUi 加载到
+对应的 QWidget/QMainWindow 实例；.ui 中的 objectName 会直接成为实例属性，
+Python 侧只保留数据填充与信号接线。
+"""
+import os
+
+from PyQt6 import uic
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UI_DIR = os.path.join(BASE_DIR, "ui")
+STYLE_PATH = os.path.join(BASE_DIR, "style.qss")
+
+
+def load_ui(name, base):
+    """把 ui/<name> 加载到 base 实例上，返回 base（objectName 即属性名）。"""
+    return uic.loadUi(os.path.join(UI_DIR, name), base)
+
+
+def load_style():
+    """读取全局样式表；文件缺失时返回空串（退化为系统默认外观）。"""
+    try:
+        with open(STYLE_PATH, "r", encoding="utf-8") as f:
+            return f.read()
+    except Exception:
+        return ""
