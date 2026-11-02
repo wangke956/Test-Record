@@ -562,13 +562,16 @@ class DashcamRecorder:
                     self._buffer_append(now, jpg)
 
                 # 录制：把 (时间戳, 原始 BGR 帧) 交给独立写入线程（非阻塞），实时帧零 JPEG 损失直编（仿 OBS）；
-                # H.264 编码不在本循环内做，避免拖慢采集造成丢帧
+                # H.264 编码不在本循环内做，避免拖慢采集造成丢帧。
+                # fallback=jpg：前置录像回溯段编码积压时，原始帧（4MP 约 12MB）可能撑满写入队列
+                # 字节上限而被丢弃，导致成片长时间冻结；传入上面已为滚动缓冲编码好的同帧 JPEG 作兜底，
+                # 写入线程放不下原始帧时改入队 JPEG（体积小一个数量级），不丢帧、不增加采集端编码开销。
                 finishing = None
                 with self._state_lock:
                     if self._manual_start_requested and not self._manual_recording:
                         self._open_manual_locked()
                     if self._manual_recording and self._manual_rec is not None:
-                        self._manual_rec.put(now, frame)
+                        self._manual_rec.put(now, frame, fallback=jpg)
                     if self._manual_stop_requested and self._manual_recording:
                         finishing = self._detach_manual_locked()
                 if finishing is not None:

@@ -30,7 +30,7 @@
     "DASHCAM_VIDEO_PRESET": "superfast",
     "CANVAS_WIDTH": 3840,
     "CANVAS_HEIGHT": 1080,
-    "LAYOUT_MODE": "custom",
+    "LAYOUT_MODE": "hsplit",
     "BASE_SOURCE": "camera",
     "SOURCE_ORDER": [
       "camera",
@@ -40,17 +40,17 @@
     "RECTS": {
       "camera": {
         "x": 0.0,
-        "y": 0.0,
-        "w": 0.5,
-        "h": 1.0,
+        "y": 0.16666666666666666,
+        "w": 0.3320557491289199,
+        "h": 0.6542779713511421,
         "z": 0,
         "visible": true,
         "fit": true
       },
       "desktop": {
-        "x": 0.5,
+        "x": 0.4,
         "y": 0.0,
-        "w": 0.5,
+        "w": 0.6,
         "h": 1.0,
         "z": 1,
         "visible": true,

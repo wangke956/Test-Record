@@ -174,8 +174,12 @@ class FramePacer:
 # 异步录制线程：吃 (时间戳, 原始BGR | JPEG字节)，吐恒定帧率 H.264 mp4
 # ---------------------------------------------------------------------- #
 # 实时帧以原始 BGR 入队（大画布下单帧可达数十 MB），队列按字节封顶防止编码
-# 偶发卡顿时吃满内存；超限帧直接丢弃，由时间栅格用上一帧补位，时长依旧准确。
+# 偶发卡顿时吃满内存；写入积压时实时帧改以同帧 JPEG（体积小一个数量级）入队，
+# 避免被大量丢弃；连 JPEG 都放不下才丢弃，由时间栅格用上一帧补位，时长依旧准确。
 MAX_QUEUE_BYTES = 512 * 1024 * 1024
+# 队列中帧占用超过此阈值（约 8 帧 4MP 原始帧 / 0.5s），说明写入线程已跟不上采集，
+# 后续实时帧改用同帧 JPEG 入队（内存可控、不丢帧），待队列重新畅排后自动恢复原始帧直编。
+JPEG_PREFER_BYTES = 96 * 1024 * 1024
 
 
 class AsyncFrameRecorder(threading.Thread):
@@ -187,9 +191,14 @@ class AsyncFrameRecorder(threading.Thread):
     - JPEG 字节（bytes）：前置录像回溯帧，来自内存受限的循环缓冲（30~60s 原始帧
       需十几 GB 内存，不可行），在本线程解码后写入。
 
-    - 采集循环只调用 put(ts, frame)（非阻塞），重活全在本线程；
+    - 采集循环只调用 put(ts, frame, fallback=jpg)（非阻塞），重活全在本线程；
     - 前置缓冲帧通过构造参数 preroll 一次性交给本线程，先于实时帧写入；
-    - 队列超字节/条数上限时丢弃新帧并计数，栅格会自动用上一帧补位，时长依旧准确。
+    - 前置录像回溯段的编码积压期间，实时原始帧（4MP 单帧约 12MB）极易撑满字节上限，
+      若直接丢弃会让栅格用上一帧补位、成片出现长时间「画面卡住不动」的冻结段。为此
+      put 接收同帧 JPEG 兜底（fallback）：一旦写入积压（回溯帧未排空或队列占用超阈），
+      实时帧改以体积得多的 JPEG（约 0.5~1.5MB）入队，既不丢帧也不增加采集端编码开销
+      （复用滚动缓冲已编码好的同一帧 JPEG）；写入畅排后自动回到原始帧直编（零 JPEG 损失）；
+    - 队列连 JPEG 兜底都放不下时才真正丢弃新帧并计数，栅格会自动补位，时长依旧准确。
     """
 
     def __init__(self, filename, fps, preroll=None, queue_seconds=40.0,
@@ -213,6 +222,9 @@ class AsyncFrameRecorder(threading.Thread):
         self.duplicated = 0     # 补位重复写入的帧数
         self.decoded_failed = 0
         self.write_failed = 0   # 单帧写入失败次数（不致命，连续失败过多才放弃）
+        self.fallbacked = 0     # 写入积压时实时帧改用同帧 JPEG 入队（而非原始帧）的次数
+        self.resized = 0        # 与锁定输出尺寸不符、被缩放后写入的帧数（画布中途变化）
+        self._out_wh = None     # 写入器锁定的输出尺寸 (w,h)，首帧确定后不再变
         self.error = ""
 
     # ---- 生产端（采集循环调用，非阻塞） ---- #
@@ -228,24 +240,50 @@ class AsyncFrameRecorder(threading.Thread):
     def _nbytes(data):
         return data.nbytes if isinstance(data, np.ndarray) else len(data)
 
-    def put(self, ts, frame):
-        """入队一帧实时画面（原始 BGR 优先，也兼容 JPEG 字节）。
+    def put(self, ts, frame, fallback=None):
+        """入队一帧实时画面（写入畅排时原始 BGR，积压时自动退回同帧 JPEG）。
 
-        超字节/条数上限则丢弃（栅格补位保证时长）。:return: 是否入队
+        前置录像触发后，写入线程要先编码完整段回溯帧（30s≈450 帧）才轮到实时帧，
+        这段积压期内实时原始帧（4MP 单帧约 12MB）会瞬间撑满字节上限；若直接丢弃，时间
+        栅格便用上一帧补位，成片出现长时间「画面卡住不动」的冻结段（实测可冻结 6~10s）。
+
+        对策：当写入积压（回溯帧尚未排空，或队列占用已超 JPEG_PREFER_BYTES）时，实时帧
+        改以 fallback（采集循环已为滚动缓冲编码好的同一帧 JPEG，约 0.5~1.5MB）入队——
+        内存可控、不丢帧、且不增加采集端编码开销；写入恢复畅排后自动回到原始帧直编。
+
+        :param fallback: 与 frame 同一帧的 JPEG 字节（可选）；缺省时退化为「放不下即丢弃」
+        :return: 是否入队
         """
         if frame is None or self._stop_flag:
             return False
-        nbytes = self._nbytes(frame)
+        # 写入积压判定：回溯帧仍在排空，或队列占用已超阈值（_q_bytes 无锁读取仅作启发式提示）
+        backed_up = len(self.preroll) > 0 or self._q_bytes >= JPEG_PREFER_BYTES
+        use_jpeg = bool(backed_up and fallback is not None)
+        data = fallback if use_jpeg else frame
+        nbytes = self._nbytes(data)
         with self._q_lock:
             if self._q_bytes + nbytes > MAX_QUEUE_BYTES:
+                # 仍放不下：若刚才用的是原始帧，退回 JPEG 再试一次（体积更小）
+                if not use_jpeg and fallback is not None:
+                    fb_bytes = self._nbytes(fallback)
+                    if self._q_bytes + fb_bytes <= MAX_QUEUE_BYTES:
+                        try:
+                            self._q.put_nowait((float(ts), fallback))
+                            self._q_bytes += fb_bytes
+                            self.fallbacked += 1
+                            return True
+                        except queue.Full:
+                            pass
                 self.dropped += 1
                 return False
             try:
-                self._q.put_nowait((float(ts), frame))
+                self._q.put_nowait((float(ts), data))
             except queue.Full:
                 self.dropped += 1
                 return False
             self._q_bytes += nbytes
+            if use_jpeg:
+                self.fallbacked += 1
             return True
 
     def finish(self, timeout=180.0):
@@ -274,6 +312,8 @@ class AsyncFrameRecorder(threading.Thread):
             "skipped": self.skipped,
             "duplicated": self.duplicated,
             "write_failed": self.write_failed,
+            "fallbacked": self.fallbacked,
+            "resized": self.resized,
             "capped": p.capped,
             "error": self.error,
         }
@@ -325,12 +365,23 @@ class AsyncFrameRecorder(threading.Thread):
                         continue
                 if writer is None:
                     h, w = bgr.shape[:2]
+                    w -= w % 2
+                    h -= h % 2
+                    bgr = bgr[:h, :w]          # 锁定输出尺寸（libx264/yuv420p 需偶数）
+                    self._out_wh = (w, h)
                     writer, kind = open_writer(self.filename, self.pacer.fps,
                                                size=(w, h), log=self._log,
                                                crf=self.crf, preset=self.preset)
                     if writer is None:
                         self.error = f"视频写入器创建失败：{self.filename}"
                         return
+                elif self._out_wh is not None and \
+                        (bgr.shape[1] != self._out_wh[0] or bgr.shape[0] != self._out_wh[1]):
+                    # 画布尺寸中途变化（改布局/来源分辨率变动）时，imageio 会因
+                    # "All images in a movie should have same size" 连续写失败而中断整段录像
+                    # （成片只剩前置段）。这里统一缩放到已锁定的输出尺寸，保证录像不作废。
+                    bgr = cv2.resize(bgr, self._out_wh, interpolation=cv2.INTER_AREA)
+                    self.resized += 1
                 n = self.pacer.pace(ts)
                 if n == 0:
                     self.skipped += 1
@@ -359,8 +410,9 @@ class AsyncFrameRecorder(threading.Thread):
                 cost = time.time() - t_start
                 self._log(
                     f"🎞 写入完成：{st['frames']} 帧 / {st['duration']:.1f}s "
-                    f"@{st['fps']:.1f}fps（补位 {st['duplicated']}，丢弃 队列{st['dropped']}"
-                    f"/栅格{st['skipped']}，写失败 {st['write_failed']}），编码耗时 {cost:.1f}s")
+                    f"@{st['fps']:.1f}fps（补位 {st['duplicated']}，JPEG兜底 {st['fallbacked']}，"
+                    f"丢弃 队列{st['dropped']}/栅格{st['skipped']}，缩放 {st['resized']}，"
+                    f"写失败 {st['write_failed']}），编码耗时 {cost:.1f}s")
                 if st["error"]:
                     self._log(f"⚠️ 写入未正常结束（已保留 {st['frames']} 帧）：{st['error']}")
                 if st["dropped"] or st["capped"]:
