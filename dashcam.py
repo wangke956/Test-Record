@@ -294,6 +294,20 @@ class DashcamRecorder:
         except Exception:
             return None
 
+    def get_camera_bgr(self):
+        """返回摄像头最近一帧（已应用旋转/翻转/裁切等软件调整）BGR 帧，供拍照；无则 None。"""
+        with self._layout_lock:
+            mgr = self._src_mgr
+        if mgr is None:
+            return None
+        src = mgr.sources.get("camera")
+        if src is None:
+            return None
+        try:
+            return src.get_bgr()
+        except Exception:
+            return None
+
     def get_audio_level(self):
         """返回麦克风实时电平 (rms, peak)，均为 0..1；未启用/未运行返回 (0.0, 0.0)。"""
         if self._audio is None:

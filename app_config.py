@@ -13,6 +13,7 @@ import threading
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 VIDEO_DIR_NAME = "camera_records"
+SNAPSHOT_DIR_NAME = "camera_snapshots"
 LOG_DIR_NAME = "logs"
 
 _lock = threading.RLock()
@@ -118,6 +119,12 @@ def save_config(cfg):
 
 def get_video_dir():
     path = os.path.join(BASE_DIR, VIDEO_DIR_NAME)
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def get_snapshot_dir():
+    path = os.path.join(BASE_DIR, SNAPSHOT_DIR_NAME)
     os.makedirs(path, exist_ok=True)
     return path
 

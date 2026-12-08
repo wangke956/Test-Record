@@ -606,12 +606,35 @@
                </property>
               </widget>
              </item>
+             <item>
+              <widget class="QPushButton" name="btn_snapshot">
+               <property name="text">
+                <string>📷 拍照</string>
+               </property>
+               <property name="toolTip">
+                <string>抓取当前摄像头画面（含旋转/裁切等调整），保存 PNG 到 camera_snapshots 目录并复制到剪贴板；未启动时临时打开摄像头，拍完即释放</string>
+               </property>
+              </widget>
+             </item>
             </layout>
            </item>
            <item>
             <widget class="QLabel" name="lbl_meta">
              <property name="text">
               <string>○ 未启动</string>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+             <property name="hint" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbl_snapshot">
+             <property name="text">
+              <string>拍照：保存当前摄像头画面并复制到剪贴板</string>
              </property>
              <property name="wordWrap">
               <bool>true</bool>

@@ -182,6 +182,14 @@ class AppState:
             return rec.get_camera_raw_bgr()
         return None
 
+    def dashcam_camera_bgr(self):
+        """返回运行中摄像头的最新帧（已应用画面调整），供拍照；未启动返回 None。"""
+        with self._dashcam_lock:
+            rec = self._dashcam
+        if rec is not None and rec.is_running:
+            return rec.get_camera_bgr()
+        return None
+
     def dashcam_audio_level(self):
         """返回麦克风实时电平 (rms, peak)，均为 0..1；未启用/未运行返回 (0.0, 0.0)。"""
         with self._dashcam_lock:

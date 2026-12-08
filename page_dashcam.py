@@ -7,19 +7,20 @@
 两处轮询同一后端状态，操作互相可见。
 """
 import copy
+import os
 import time
 
 from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (QWidget, QMessageBox, QHBoxLayout, QVBoxLayout,
-                             QFormLayout, QCheckBox, QLabel, QPushButton)
+                             QFormLayout, QCheckBox, QLabel, QPushButton, QApplication)
 
 import sources
 import audio_source
-from app_config import get_dashcam_config, save_config
+from app_config import get_dashcam_config, save_config, get_snapshot_dir
 from compositor import sanitize_layout, new_layout, effective_rects
 from layout_editor import SRC_LABELS, CANON_ORDER
-from crop_editor import CropDialog
+from crop_editor import CropDialog, bgr_to_qimage
 from ui_res import load_ui
 
 MODES = [("单画面铺满", "solo"), ("左右拼接", "hsplit"), ("上下拼接", "vsplit"),
@@ -174,6 +175,77 @@ class _AudioScanThread(QThread):
             self.result.emit({"devices": [], "error": str(e)})
 
 
+class _SnapshotThread(QThread):
+    """后台拍照线程：运行中直接取后端摄像头最新帧（已含画面调整，不抢占设备）；
+    未运行时按当前界面参数临时独占打开摄像头抓一帧即释放。保存 PNG 后回传帧供剪贴板。"""
+    result = pyqtSignal(object)
+
+    def __init__(self, state, index, width, height, fps, adjust, hw, save_dir, parent=None):
+        super().__init__(parent)
+        self.state = state
+        self.index = int(index)
+        self.width = int(width)
+        self.height = int(height)
+        self.fps = float(fps)
+        self.adjust = dict(adjust or {})
+        self.hw = dict(hw or {})
+        self.save_dir = save_dir
+
+    def _grab_frame(self):
+        """取一帧已应用画面调整的 BGR；失败返回 (None, 错误信息)。"""
+        st = self.state.dashcam_status() if self.state is not None else {}
+        if st.get("running") and "camera" in (st.get("enabled_sources") or []):
+            frame = self.state.dashcam_camera_bgr()
+            if frame is None:
+                return None, "摄像头暂无画面，请稍候重试"
+            return frame, ""
+        if self.index < 0:
+            return None, "未选择有效摄像头"
+        src = sources.CameraSource(self.index, self.width, self.height, self.fps,
+                                   adjust=self.adjust, hw=self.hw, verbose=False)
+        src.start()
+        try:
+            frame = None
+            deadline = time.time() + 8.0
+            while time.time() < deadline:
+                frame = src.get_bgr()
+                if frame is not None:
+                    break
+                time.sleep(0.1)
+            if frame is not None:
+                # 首帧曝光/白平衡尚未稳定，多读几帧取最新一帧
+                time.sleep(0.5)
+                newer = src.get_bgr()
+                if newer is not None:
+                    frame = newer
+        finally:
+            src.stop()
+        if frame is None:
+            return None, src.last_error or f"无法打开摄像头 {self.index}（未连接或被占用）"
+        return frame, ""
+
+    def run(self):
+        import cv2
+        try:
+            frame, err = self._grab_frame()
+            if frame is None:
+                self.result.emit({"error": err})
+                return
+            frame = frame.copy()
+            os.makedirs(self.save_dir, exist_ok=True)
+            ts = time.strftime("%Y%m%d_%H%M%S")
+            path = os.path.join(self.save_dir, f"snapshot_cam{self.index}_{ts}.png")
+            ok, buf = cv2.imencode(".png", frame)
+            if not ok:
+                self.result.emit({"error": "PNG 编码失败"})
+                return
+            # imencode + tofile：项目路径含中文，cv2.imwrite 在非 ASCII 路径下会静默失败
+            buf.tofile(path)
+            self.result.emit({"path": path, "bgr": frame})
+        except Exception as e:
+            self.result.emit({"error": str(e)})
+
+
 class DashcamPage(QWidget):
     def __init__(self, state, parent=None):
         super().__init__(parent)
@@ -186,6 +258,7 @@ class DashcamPage(QWidget):
         self._float = None
         self._cam_thread = None      # 摄像头后台探测线程
         self._cam_scan_ts = 0.0      # 上次探测时间（节流）
+        self._snap_thread = None     # 拍照后台线程
         self._audio_thread = None    # 音频设备后台枚举线程
         self._audio_preview = None   # 预览用 MicrophoneSource（未启动录像时测试麦克风）
         self._crop = [0.0, 0.0, 1.0, 1.0]   # 当前裁切保留区（归一化，由可视化对话框设置）
@@ -296,6 +369,7 @@ class DashcamPage(QWidget):
         self.btn_float.clicked.connect(self._on_float)
         self.btn_mark.clicked.connect(self._on_preroll)
         self.btn_manual.clicked.connect(self._on_manual)
+        self.btn_snapshot.clicked.connect(self._on_snapshot)
 
         # 麦克风面板：勾选/设备/采样率/声道变化 → 重启预览；刷新按钮 → 后台枚举
         self.chk_audio.toggled.connect(self._on_audio_toggled)
@@ -1116,6 +1190,9 @@ class DashcamPage(QWidget):
             except Exception:
                 pass
             self._float = None
+        # 拍照线程若仍在临时占用摄像头，等它拍完释放，避免销毁运行中的 QThread
+        if self._snap_thread is not None and self._snap_thread.isRunning():
+            self._snap_thread.wait(10000)
         # 释放预览麦克风（避免残留 ffmpeg 子进程占用设备）
         self._stop_audio_preview()
 
@@ -1134,6 +1211,41 @@ class DashcamPage(QWidget):
         if not ok:
             QMessageBox.information(self, "手动录制", msg)
         self._refresh_status()
+
+    # ================================================================== #
+    # 拍照：保存当前摄像头画面并复制到剪贴板
+    # ================================================================== #
+    def _on_snapshot(self):
+        if self._snap_thread is not None and self._snap_thread.isRunning():
+            return
+        sc = get_dashcam_config()["sources_cfg"]
+        self.btn_snapshot.setEnabled(False)
+        self.btn_snapshot.setText("📷 拍照中…")
+        self.lbl_snapshot.setText("正在抓取摄像头画面…")
+        self._snap_thread = _SnapshotThread(
+            self.state, self._cam_index(),
+            int(sc.get("camera_width", 1280)), int(sc.get("camera_height", 720)),
+            int(self.spn_cam_fps.value()),
+            self._current_adjust(), self._current_hw(),
+            get_snapshot_dir(), self)
+        self._snap_thread.result.connect(self._on_snapshot_done)
+        self._snap_thread.start()
+
+    def _on_snapshot_done(self, res):
+        self.btn_snapshot.setEnabled(True)
+        self.btn_snapshot.setText("📷 拍照")
+        err = res.get("error")
+        if err:
+            self.lbl_snapshot.setText("⚠ 拍照失败：" + str(err))
+            QMessageBox.warning(self, "拍照失败", str(err))
+            return
+        qimg = bgr_to_qimage(res.get("bgr"))
+        copied = qimg is not None and not qimg.isNull()
+        if copied:
+            QApplication.clipboard().setImage(qimg)
+        path = res.get("path") or ""
+        self.lbl_snapshot.setText(("📷 已保存并复制到剪贴板：" if copied
+                                   else "📷 已保存（剪贴板写入失败）：") + path)
 
     def _on_save(self):
         lay = self._current_layout_from_ui()
