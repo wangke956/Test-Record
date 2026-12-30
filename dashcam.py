@@ -627,6 +627,13 @@ class DashcamRecorder:
         rec = AsyncFrameRecorder(filename, fps=fps, preroll=preroll, log=self._log,
                                  crf=self.video_crf, preset=self.video_preset)
         rec.start()
+        # 录制期间解除音频环形缓冲上限：否则长录制只能取到最后 ~90s 音频，
+        # mux 时视频会被截断到音频长度（表现为“录多久都只剩一分半”）
+        if self._audio is not None:
+            try:
+                self._audio.begin_tap()
+            except Exception:
+                pass
         self._manual_start_requested = False
         self._manual_preroll = []
         self._manual_rec = rec
@@ -653,23 +660,31 @@ class DashcamRecorder:
     def _finish_manual(self, job):
         """等写入线程把队列内剩余帧写完落盘，再按视频真实时间窗合流音频（锁外调用）。"""
         rec, filename, mode = job
-        st = rec.finish() if rec is not None else None
-        self.last_record = st
-        if not st or st.get("frames", 0) <= 0 or not os.path.exists(filename or ""):
-            self._log(f"❌ 录制保存失败：{(st or {}).get('error') or '未写入任何帧'}")
-            return
-        if st.get("error"):
-            # 写入中途出错（如 ffmpeg 管道断开）：已写部分仍是可播放的 mp4，保留不丢
-            self._log(f"⚠️ 录制未完整结束，已保留 {st['frames']} 帧：{st['error']}")
-        # 音频时间窗取视频的真实起止时间戳（而不是「现在」），否则声轨会与画面错位
-        final_path = self._mux_audio_if_enabled(filename, st.get("start_ts"), st.get("end_ts"))
-        if final_path:
-            with self._files_lock:
-                self.saved_files.append(final_path)
-            audio_tag = "（含声轨）" if final_path != filename else ""
-            label = "前置录像" if mode == "preroll" else "手动录制"
-            self._log(f"💾 {label}已保存{audio_tag}"
-                      f"（{st['frames']} 帧 / {st['duration']:.1f}s）：{final_path}")
+        try:
+            st = rec.finish() if rec is not None else None
+            self.last_record = st
+            if not st or st.get("frames", 0) <= 0 or not os.path.exists(filename or ""):
+                self._log(f"❌ 录制保存失败：{(st or {}).get('error') or '未写入任何帧'}")
+                return
+            if st.get("error"):
+                # 写入中途出错（如 ffmpeg 管道断开）：已写部分仍是可播放的 mp4，保留不丢
+                self._log(f"⚠️ 录制未完整结束，已保留 {st['frames']} 帧：{st['error']}")
+            # 音频时间窗取视频的真实起止时间戳（而不是「现在」），否则声轨会与画面错位
+            final_path = self._mux_audio_if_enabled(filename, st.get("start_ts"), st.get("end_ts"))
+            if final_path:
+                with self._files_lock:
+                    self.saved_files.append(final_path)
+                audio_tag = "（含声轨）" if final_path != filename else ""
+                label = "前置录像" if mode == "preroll" else "手动录制"
+                self._log(f"💾 {label}已保存{audio_tag}"
+                          f"（{st['frames']} 帧 / {st['duration']:.1f}s）：{final_path}")
+        finally:
+            # 音频 tap 必须在 mux 取完音频之后才恢复环形上限（提前恢复会淘汰长录制前段）
+            if self._audio is not None:
+                try:
+                    self._audio.end_tap()
+                except Exception:
+                    pass
 
     # ------------------------------------------------------------------ #
     # 音频 mux：把麦克风环形缓冲中对应时间窗的 PCM 写成 wav，再与视频合流
@@ -700,7 +715,8 @@ class DashcamRecorder:
             self._log("⚠️ WAV 写入失败，保留无声视频")
             return video_path
         ok, msg = mux_audio_into_video(video_path, wav_path, out_path,
-                                       ffmpeg_exe=self._ffmpeg_exe)
+                                       ffmpeg_exe=self._ffmpeg_exe,
+                                       duration=t_to - t_from)
         # 清理中间文件
         try:
             os.remove(wav_path)

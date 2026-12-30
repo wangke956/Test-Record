@@ -5,8 +5,9 @@
 设计目标：
 - 零新增 Python 依赖：直接调用 imageio-ffmpeg 自带的 ffmpeg 可执行文件，
   用 DirectShow 后端 (Windows) 打开麦克风，读取 s16le 原始 PCM 到内存。
-- 后台线程持续读取，环形缓冲按时间戳存 (ts, np.ndarray float32 mono)，
-  与视频滚动缓冲的时序一致，便于导出时按同一时间窗口截取。
+- 后台线程持续读取，环形缓冲按「采样计数推算的起始时间戳」存 (ts, np.ndarray int16)，
+  与视频滚动缓冲的时序一致，便于导出时按同一时间窗口做样本级精确截取。
+- 录制期间可 begin_tap() 解除缓冲容量上限，整段录音完整保留（不被环形淘汰截断）。
 - 实时电平（RMS + Peak，0..1）由采集线程计算，UI 侧只需 get_level() 轮询。
 - 设备不可用/未连接/被占用时优雅降级：last_error 提示，不影响视频录制。
 
@@ -149,13 +150,20 @@ class MicrophoneSource:
         self._thread = None
         self.last_error = ""
 
-        # 环形缓冲：(ts, np.ndarray float32 shape=[n_samples, channels])
-        # 每块 ~100ms，总块数 = buffer_seconds / 0.1
+        # 环形缓冲：(起始时间戳, np.ndarray int16 shape=[n_samples, channels])
+        # 每块 ~100ms，总块数 = buffer_seconds / 0.1；int16 存储比 float32 省一半内存
         self._chunk_seconds = 0.1
         self._chunk_samples = max(1, int(self.sample_rate * self._chunk_seconds))
         self._buf_lock = threading.Lock()
-        maxlen = max(4, int(self.buffer_seconds / self._chunk_seconds) + 8)
-        self._buffer = deque(maxlen=maxlen)
+        self._ring_maxlen = max(4, int(self.buffer_seconds / self._chunk_seconds) + 8)
+        self._buffer = deque(maxlen=self._ring_maxlen)
+
+        # 样本级时间轴：首块到达时锚定流起点，之后每块起始时间 = 起点 + 累计采样数/采样率。
+        # 不能用「读满一块的到达时刻」当时间戳——那受线程调度/编码负载抖动影响，
+        # 会导致截取窗口逐段偏移，成片音画不同步。
+        self._stream_t0 = None
+        self._samples_total = 0
+        self._tap_depth = 0             # begin/end_tap 嵌套计数（上一段收尾中又开新段时不误恢复上限）
 
         # 实时电平（RMS + Peak）：0.0..1.0
         self._level_lock = threading.Lock()
@@ -182,20 +190,61 @@ class MicrophoneSource:
         return rms, peak * decay
 
     def get_range(self, t_from, t_to):
-        """返回时间窗口 [t_from, t_to] 内的 PCM 拼接结果 (np.ndarray float32, [N, channels])。
+        """返回时间窗口 [t_from, t_to] 的 PCM (np.ndarray float32, [N, channels])。
 
-        超出缓冲范围的时段静默丢弃；无数据返回 None。
+        样本级精确对齐：输出长度恒等于 round((t_to-t_from)*sample_rate)，
+        每块按采样时间轴裁剪到窗口内精确位置，缓冲缺口/超窗时段补静音。
+        这样声轨与视频时间轴严格对齐（不整体偏移、不累积漂移），
+        且时长与视频一致，mux 时不会截断视频。无数据返回 None。
+        """
+        if t_to <= t_from:
+            return None
+        sr = self.sample_rate
+        n_total = int(round((t_to - t_from) * sr))
+        if n_total <= 0:
+            return None
+        with self._buf_lock:
+            chunks = list(self._buffer)
+        out = np.zeros((n_total, self.channels), dtype=np.int16)
+        got = False
+        for ts, a in chunks:            # ts = 该块首个样本的时间戳
+            n = a.shape[0]
+            c_from = max(t_from, ts)
+            c_to = min(t_to, ts + n / sr)
+            if c_to <= c_from:
+                continue
+            i0 = int(round((c_from - ts) * sr))
+            i1 = min(n, int(round((c_to - ts) * sr)))
+            o0 = int(round((c_from - t_from) * sr))
+            o1 = min(n_total, o0 + (i1 - i0))
+            if i1 > i0 and o1 > o0:
+                out[o0:o1] = a[i0:i0 + (o1 - o0)]
+                got = True
+        if not got:
+            return None
+        return out.astype(np.float32) / 32768.0
+
+    def begin_tap(self):
+        """开始录制时调用：解除环形缓冲容量上限，录制期间音频完整保留。
+
+        否则长录制只能取到最后 buffer_seconds 秒的音频，mux 时视频会被截断。
+        int16 存储下 48kHz 单声道约 5.6MB/分钟，长录制内存可控。
         """
         with self._buf_lock:
-            chunks = [(ts, a) for (ts, a) in self._buffer if t_from <= ts <= t_to]
-        if not chunks:
-            return None
-        # 按时间戳排序后拼接
-        chunks.sort(key=lambda t: t[0])
-        try:
-            return np.concatenate([a for _ts, a in chunks], axis=0)
-        except Exception:
-            return None
+            self._tap_depth += 1
+            if self._buffer.maxlen is not None:
+                self._buffer = deque(self._buffer, maxlen=None)
+
+    def end_tap(self):
+        """录制收尾（含音频 mux）完成后调用：恢复环形缓冲容量上限。
+
+        注意不能在 mux 取音频之前调用——恢复上限会立即淘汰旧块，
+        长录制的前段音频会丢失。嵌套计数保证多段交叠时不误恢复。
+        """
+        with self._buf_lock:
+            self._tap_depth = max(0, self._tap_depth - 1)
+            if self._tap_depth == 0 and self._buffer.maxlen is None:
+                self._buffer = deque(self._buffer, maxlen=self._ring_maxlen)
 
     def status(self):
         rms, peak = self.get_level()
@@ -303,6 +352,7 @@ class MicrophoneSource:
 
         # 每块字节数：samples * channels * 2 (s16le)
         chunk_bytes = self._chunk_samples * self.channels * 2
+        chunk_seconds = self._chunk_samples / self.sample_rate
         buf = b""
         first_ts = None
         deadline_first = time.time() + 6.0     # 首块超时保护
@@ -330,13 +380,21 @@ class MicrophoneSource:
             now = time.time()
             if first_ts is None:
                 first_ts = now
+                # 锚定样本时间轴：首块内容覆盖 [now-块长, now]
+                self._stream_t0 = now - chunk_seconds
+                self._samples_total = 0
+            # 块起始时间由采样计数推算（与到达抖动无关）
+            start_ts = self._stream_t0 + self._samples_total / self.sample_rate
+            # 到达比名义时刻晚超过 1s：视为流不连续（设备丢样/重启），
+            # 重新锚定时间轴，缺口由 get_range 补静音，避免后续音频整体提前
+            if now - (start_ts + chunk_seconds) > 1.0:
+                self._stream_t0 = now - chunk_seconds - self._samples_total / self.sample_rate
+                start_ts = now - chunk_seconds
+                self._log("⚠️ 音频流不连续，已重新锚定时间轴")
+            self._samples_total += self._chunk_samples
             try:
                 arr = np.frombuffer(buf[:chunk_bytes], dtype=np.int16)
-                arr = arr.astype(np.float32) / 32768.0
-                if self.channels > 1:
-                    arr = arr.reshape(-1, self.channels)
-                else:
-                    arr = arr.reshape(-1, 1)
+                arr = arr.reshape(-1, self.channels).copy()
             except Exception as e:
                 self.last_error = f"PCM 解析失败：{e}"
                 buf = b""
@@ -345,6 +403,7 @@ class MicrophoneSource:
             # 计算电平（RMS + Peak）
             try:
                 mono = arr[:, 0] if self.channels == 1 else arr.mean(axis=1)
+                mono = mono.astype(np.float32) / 32768.0
                 rms = float(np.sqrt(np.mean(mono * mono)))
                 peak = float(np.max(np.abs(mono))) if mono.size else 0.0
             except Exception:
@@ -359,7 +418,7 @@ class MicrophoneSource:
                     self._peak = peak
                     self._peak_decay_ts = now
             with self._buf_lock:
-                self._buffer.append((now, arr))
+                self._buffer.append((start_ts, arr))
             self.last_error = ""
 
 
@@ -383,10 +442,13 @@ def write_wav(filename, pcm, sample_rate, channels):
         return False
 
 
-def mux_audio_into_video(video_in, audio_wav, output, ffmpeg_exe=None, timeout=120):
+def mux_audio_into_video(video_in, audio_wav, output, ffmpeg_exe=None, timeout=120,
+                         duration=None):
     """用 ffmpeg 把 wav 音轨 mux 到已写好的视频文件中。
 
-    命令：ffmpeg -y -i video_in -i audio_wav -c:v copy -c:a aac -b:a 128k -shortest output
+    以视频为主：传 duration 时用 -t 按视频时长截齐。
+    注意不能用 -shortest：音频短于视频时（如环形缓冲只剩尾部一段）
+    会把整段视频截断到音频长度。
     :return: (ok: bool, msg: str)
     """
     exe = ffmpeg_exe or get_ffmpeg_exe()
@@ -398,8 +460,10 @@ def mux_audio_into_video(video_in, audio_wav, output, ffmpeg_exe=None, timeout=1
         return False, f"音频文件不存在：{audio_wav}"
     cmd = [exe, "-hide_banner", "-loglevel", "error", "-y",
            "-i", video_in, "-i", audio_wav,
-           "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
-           "-shortest", output]
+           "-c:v", "copy", "-c:a", "aac", "-b:a", "128k"]
+    if duration and float(duration) > 0:
+        cmd += ["-t", f"{float(duration):.3f}"]
+    cmd.append(output)
     try:
         r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     except Exception as e:
