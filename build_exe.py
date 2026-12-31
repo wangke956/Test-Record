@@ -27,6 +27,12 @@ import re
 import subprocess
 import sys
 
+# CI runner 的 stdout 默认 ANSI 代码页（cp1252 等），中文 print 会 UnicodeEncodeError；
+# GitHub 日志按 UTF-8 解析，故统一重配置为 UTF-8（不可编码字符降级 replace）
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_NAME = "测试记录器"
 VENV_DIR = os.path.join(ROOT, ".buildvenv")
