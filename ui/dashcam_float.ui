@@ -13,9 +13,6 @@
   <property name="windowTitle">
    <string>测试录像·悬浮控制</string>
   </property>
-  <property name="styleSheet">
-   <string notr="true">QWidget{background:#1b1b1f;color:#e5e7eb;}QLabel{color:#e5e7eb;}</string>
-  </property>
   <layout class="QVBoxLayout" name="lay_root">
    <property name="spacing">
     <number>6</number>
@@ -53,7 +50,7 @@
          <string notr="true">font-weight:bold;</string>
         </property>
         <property name="text">
-         <string>🗗 测试录像·悬浮控制</string>
+         <string>◉ 测试录像·悬浮控制</string>
         </property>
        </widget>
       </item>
@@ -85,7 +82,7 @@
          </size>
         </property>
         <property name="text">
-         <string>✕</string>
+         <string>×</string>
         </property>
        </widget>
       </item>
@@ -101,7 +98,7 @@
       </size>
      </property>
      <property name="styleSheet">
-      <string notr="true">background:#000;color:#8a8a92;border:1px solid #333;</string>
+      <string notr="true">background:#000;color:#66748a;border:1px solid #1e2733;border-radius:6px;</string>
      </property>
      <property name="text">
       <string>未启动</string>
@@ -131,12 +128,18 @@
        <property name="text">
         <string>▶ 启动</string>
        </property>
+       <property name="kind" stdset="0">
+        <string>green</string>
+       </property>
       </widget>
      </item>
      <item>
       <widget class="QPushButton" name="btn_stop">
        <property name="text">
         <string>■ 停止</string>
+       </property>
+       <property name="kind" stdset="0">
+        <string>danger</string>
        </property>
       </widget>
      </item>

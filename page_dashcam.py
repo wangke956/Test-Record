@@ -90,7 +90,8 @@ class CollapsibleSection(QWidget):
         self._refresh_toggle()
 
     def _refresh_toggle(self):
-        arrow = "▾" if self._expanded else "▸"
+        # ▶/▼ 为雅黑必含几何字形（▸/▾ 在部分环境缺字形显示为方框）
+        arrow = "▼" if self._expanded else "▶"
         txt = f"{arrow} {self._title}"
         if self._summary:
             txt += f"（{self._summary}）"
@@ -1414,7 +1415,9 @@ class DashcamFloatWindow(QWidget):
         self._refresh()
 
     def _build(self):
-        """界面结构、标题与深色内联样式均见 ui/dashcam_float.ui。"""
+        """界面结构见 ui/dashcam_float.ui；深色主题由全局 style.qss 接管。"""
+        # QWidget 子类需显式启用样式背景，全局 QSS 的 #DashcamFloatWindow 底色/描边才生效
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         load_ui("dashcam_float.ui", self)
         self.btn_close.clicked.connect(self.close)
         self.btn_start.clicked.connect(self._on_start)

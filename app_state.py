@@ -9,7 +9,7 @@
 """
 import threading
 
-from app_config import get_video_dir, get_dashcam_config
+from app_config import get_video_dir, get_dashcam_config, AUDIO_FIXED_SAMPLE_RATE, AUDIO_FIXED_CHANNELS
 from dashcam import DashcamRecorder
 from compositor import sanitize_layout, effective_rects
 
@@ -64,8 +64,8 @@ class AppState:
             audio_cfg = {
                 "enabled": bool(sources_cfg.get("audio_enabled", False)),
                 "device": (sources_cfg.get("audio_device") or "").strip(),
-                "sample_rate": int(sources_cfg.get("audio_sample_rate", 48000)),
-                "channels": int(sources_cfg.get("audio_channels", 1)),
+                "sample_rate": int(sources_cfg.get("audio_sample_rate", AUDIO_FIXED_SAMPLE_RATE)),
+                "channels": int(sources_cfg.get("audio_channels", AUDIO_FIXED_CHANNELS)),
             }
             if isinstance(audio_params, dict):
                 for k in ("enabled", "device", "sample_rate", "channels"):

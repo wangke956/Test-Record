@@ -30,7 +30,7 @@
     "DASHCAM_VIDEO_PRESET": "superfast",
     "CANVAS_WIDTH": 3840,
     "CANVAS_HEIGHT": 1080,
-    "LAYOUT_MODE": "hsplit",
+    "LAYOUT_MODE": "custom",
     "BASE_SOURCE": "camera",
     "SOURCE_ORDER": [
       "camera",
@@ -40,17 +40,17 @@
     "RECTS": {
       "camera": {
         "x": 0.0,
-        "y": 0.16666666666666666,
-        "w": 0.3320557491289199,
-        "h": 0.6542779713511421,
+        "y": 0.0,
+        "w": 0.5,
+        "h": 1.0,
         "z": 0,
         "visible": true,
         "fit": true
       },
       "desktop": {
-        "x": 0.4,
+        "x": 0.5,
         "y": 0.0,
-        "w": 0.6,
+        "w": 0.5,
         "h": 1.0,
         "z": 1,
         "visible": true,
@@ -71,7 +71,7 @@
     "DESKTOP_REGION": null,
     "ENABLE_AUDIO": true,
     "AUDIO_DEVICE": "麦克风阵列 (适用于数字麦克风的英特尔® 智音技术)",
-    "AUDIO_SAMPLE_RATE": 48000,
+    "AUDIO_SAMPLE_RATE": 41000,
     "AUDIO_CHANNELS": 1,
     "ADB_SERIAL": "",
     "ADB_PATH": "adb",
@@ -82,6 +82,8 @@
       "desktop": true,
       "adb": true
     },
-    "VIS_MAP": {}
+    "VIS_MAP": {
+      "desktop": true
+    }
   }
 }

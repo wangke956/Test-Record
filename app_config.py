@@ -18,6 +18,11 @@ LOG_DIR_NAME = "logs"
 
 _lock = threading.RLock()
 
+# 音频固定规格：16 bit（s16le）· 41000 Hz · 单声道。
+# 界面不再暴露采样率/声道配置；样本级时间轴 + 固定规格保证音画同步。
+AUDIO_FIXED_SAMPLE_RATE = 41000
+AUDIO_FIXED_CHANNELS = 1
+
 # 默认配置
 DEFAULT_CONFIG = {
     # 测试录像模式（多画面合成）
@@ -61,8 +66,8 @@ DEFAULT_CONFIG = {
         # —— 麦克风音频（可选启用；启用后录制视频含声轨）——
         "ENABLE_AUDIO": False,       # 是否启用麦克风录音
         "AUDIO_DEVICE": "",          # DirectShow 友好名（如 "Microphone (Realtek Audio)"）；空=不录音
-        "AUDIO_SAMPLE_RATE": 48000,  # 采样率 Hz
-        "AUDIO_CHANNELS": 1,         # 声道数（1=单声道，2=立体声）
+        "AUDIO_SAMPLE_RATE": AUDIO_FIXED_SAMPLE_RATE,  # 采样率 Hz（固定，见模块常量）
+        "AUDIO_CHANNELS": AUDIO_FIXED_CHANNELS,         # 声道数（固定单声道）
         "ADB_SERIAL": "",            # 安卓设备序列号（空=自动选择第一个）
         "ADB_PATH": "adb",           # adb 可执行文件（默认走 PATH）
         "ADB_METHOD": "auto",        # auto|h264(流畅)|screencap(稳健低帧)
@@ -167,8 +172,9 @@ def get_dashcam_config(cfg=None):
         # 音频（麦克风）配置：启用开关、设备名、采样率、声道
         "audio_enabled": bool(d.get("ENABLE_AUDIO", False)),
         "audio_device": (d.get("AUDIO_DEVICE") or "").strip(),
-        "audio_sample_rate": int(d.get("AUDIO_SAMPLE_RATE", 48000)),
-        "audio_channels": int(d.get("AUDIO_CHANNELS", 1)),
+        # 音频规格固定（16bit/41kHz/单声道），忽略历史配置中的采样率/声道
+        "audio_sample_rate": AUDIO_FIXED_SAMPLE_RATE,
+        "audio_channels": AUDIO_FIXED_CHANNELS,
     }
     order = d.get("SOURCE_ORDER") or ["camera", "desktop", "adb"]
     layout = {

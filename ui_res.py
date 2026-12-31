@@ -20,9 +20,14 @@ def load_ui(name, base):
 
 
 def load_style():
-    """读取全局样式表；文件缺失时返回空串（退化为系统默认外观）。"""
+    """读取全局样式表；文件缺失时返回空串（退化为系统默认外观）。
+
+    QSS 中的 @UI_DIR@ 占位符替换为 ui/ 目录绝对路径（正斜杠），
+    使 url(@UI_DIR@/assets/xxx.png) 不受工作目录/中文路径影响。
+    """
     try:
         with open(STYLE_PATH, "r", encoding="utf-8") as f:
-            return f.read()
+            qss = f.read()
+        return qss.replace("@UI_DIR@", UI_DIR.replace("\\", "/"))
     except Exception:
         return ""
