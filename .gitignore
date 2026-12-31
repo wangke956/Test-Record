@@ -15,6 +15,9 @@ _update_new.exe
 _update_new.exe.part
 _apply_update.bat
 
+# IDE
+.idea/
+
 # 运行时用户数据（不入库）
 camera_records/
 camera_snapshots/

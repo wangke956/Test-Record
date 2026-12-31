@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "版本号 X.Y.Z（留空 = tag 版本或仓库 version.py）"
+        description: "版本号 X.Y.Z（1~3 段自动补全；留空 = tag 版本或仓库 version.py）"
         required: false
         default: ""
       publish:
@@ -37,10 +37,23 @@ jobs:
           $ver = $env:INPUT_VERSION
           if (-not $ver) {
             if ($env:GITHUB_REF -like "refs/tags/v*") { $ver = $env:GITHUB_REF.Substring(10) }
-            else { $ver = python -c "import version; print(version.__version__)" }
+            else {
+              # 直接读文件，不依赖 runner 的 python 环境
+              $m = Select-String -Path "version.py" -Pattern '__version__\s*=.*"(\d+\.\d+\.\d+)"' |
+                   Select-Object -First 1
+              if (-not $m) { throw "cannot read version from version.py" }
+              $ver = $m.Matches[0].Groups[1].Value
+            }
           }
-          $ver = $ver.Trim().TrimStart('v')
-          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "invalid version: $ver" }
+          Write-Host "raw version input: [$ver] ref=$env:GITHUB_REF"
+          $ver = $ver.Trim().TrimStart('vV')
+          $parts = @($ver.Split('.') | Where-Object { $_ -ne '' })
+          if ($parts.Count -lt 1 -or $parts.Count -gt 3 -or
+              ($parts | Where-Object { $_ -notmatch '^\d+$' })) {
+            throw "invalid version: [$ver] (expect X.Y.Z)"
+          }
+          while ($parts.Count -lt 3) { $parts += '0' }
+          $ver = $parts -join '.'
           "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "BUILD VERSION = $ver"
 
