@@ -7,10 +7,16 @@
 - config.json 不存在时使用下方 DEFAULT_CONFIG 自动生成，保证向后兼容。
 """
 import os
+import sys
 import json
 import threading
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 打包成单文件 exe 后 __file__ 指向临时解包目录（只读、每次启动变化），
+# 配置/录像/日志等可写数据必须落在 exe 所在目录；源码运行时仍为脚本目录。
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 VIDEO_DIR_NAME = "camera_records"
 SNAPSHOT_DIR_NAME = "camera_snapshots"

@@ -7,6 +7,7 @@ LogPanel 用 QTimer 轮询增量追加到只读文本视图（线程安全，不
 
 面板能力：自动滚动开关、清空、折叠/展开（折叠后仅留标题条，主操作区让出高度）。
 """
+import os
 import sys
 import time
 import threading
@@ -82,6 +83,11 @@ _TEE = None
 def install_tee():
     """进程入口调用一次：把 sys.stdout 换成 tee，返回 tee 实例。"""
     global _TEE
+    # --windowed 打包后无控制台，sys.stdout/stderr 为 None；先垫 devnull 避免三方库写流崩溃
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
     if _TEE is None:
         _TEE = _StdoutTee(sys.stdout)
         sys.stdout = _TEE

@@ -6,10 +6,12 @@
 Python 侧只保留数据填充与信号接线。
 """
 import os
+import sys
 
 from PyQt6 import uic
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 单文件 exe 运行时资源在 PyInstaller 临时解包目录 _MEIPASS；源码运行时为脚本目录
+BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 UI_DIR = os.path.join(BASE_DIR, "ui")
 STYLE_PATH = os.path.join(BASE_DIR, "style.qss")
 

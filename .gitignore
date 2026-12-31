@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# PyInstaller 产物
+build/
+dist/
+*.spec
+.buildvenv/
+build_version.py
+_update_new.exe
+_update_new.exe.part
+_apply_update.bat
+
+# 运行时用户数据（不入库）
+camera_records/
+camera_snapshots/
+logs/
+ui_state.json
+_cam_test_out/
+_ui_shots/
+_ui_shots2/
+_verify_compact.png
+
+# IDE
+.idea/workspace.xml

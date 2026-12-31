@@ -1,0 +1,17 @@
+# 运行依赖（版本与本地实测环境一致，保证云构建可复现）
+# Qt 选 6.9.1：6.11.x 的 PyQt6-Qt6 wheel 硬依赖外部 icuuc.dll（符号无版本后缀），
+# 干净 Windows / conda 混环境下会 DLL 入口点缺失（0xC0000409）；6.9.1 wheel 自洽
+PyQt6==6.9.1
+PyQt6-Qt6==6.9.1
+PyQt6-sip==13.11.1
+opencv-python==5.0.0.93
+numpy==2.2.5
+mss==10.2.0
+dxcam[winrt]==0.3.0
+comtypes==1.4.16
+imageio==2.37.4
+imageio-ffmpeg==0.6.0
+av==17.1.0
+
+# 打包工具（仅构建机需要）；锁死保证本地与云构建产物可复现
+pyinstaller==6.22.3

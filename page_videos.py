@@ -14,6 +14,9 @@ from PyQt6.QtWidgets import QWidget, QListWidgetItem, QMessageBox, QAbstractItem
 
 from app_config import get_video_dir
 from ui_res import load_ui
+# .ui 中 customwidget 由 uic 运行期按模块名动态 import；此处显式静态引用，
+# 保证 PyInstaller 等打包工具能收集到 video_player（否则 exe 启动即 ModuleNotFoundError）
+from video_player import VideoPlayerWidget  # noqa: F401
 
 VIDEO_EXTS = (".mp4", ".avi", ".mov", ".mkv")
 
